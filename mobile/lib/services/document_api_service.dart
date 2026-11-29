@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart';
 
 import '../config/api_config.dart';
 import '../models/paperless_document.dart';
@@ -58,9 +59,10 @@ class DocumentApiService {
   }) async {
     final response = await sendRequest(() async {
       final request = http.MultipartRequest('POST', ApiConfig.uri(_baseUrl));
+      final pdf = MediaType('application', 'pdf');
       request.files.add(path != null
-          ? await http.MultipartFile.fromPath('file', path, filename: filename)
-          : http.MultipartFile.fromBytes('file', bytes!, filename: filename));
+          ? await http.MultipartFile.fromPath('file', path, filename: filename, contentType: pdf)
+          : http.MultipartFile.fromBytes('file', bytes!, filename: filename, contentType: pdf));
       return http.Response.fromStream(await _http.send(request));
     });
     return PaperlessDocument.fromJson(

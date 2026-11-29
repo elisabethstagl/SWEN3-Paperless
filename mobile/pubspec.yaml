@@ -12,6 +12,7 @@ dependencies:
 
   # HTTP (equivalent to Angular's HttpClient)
   http: ^1.2.2
+  http_parser: ^4.1.2
   # State management / dependency injection (equivalent to Angular's inject() + signals)
   provider: ^6.1.2
   # Pick PDF files from the device (equivalent to <input type="file">)

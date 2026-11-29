@@ -7,12 +7,10 @@
 /// ```
 /// flutter run --dart-define=API_BASE_URL=http://192.168.0.42:8081
 /// ```
-///
-/// Default `10.0.2.2` is the host machine as seen from the Android emulator.
 class ApiConfig {
   static const String baseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'http://10.0.2.2:8081',
+    defaultValue: 'http://192.168.178.197:8081',
   );
 
   static Uri uri(String path, [Map<String, String>? queryParameters]) {
