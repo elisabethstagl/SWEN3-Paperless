@@ -1,0 +1,34 @@
+name: paperless_mobile
+description: "Folium – mobile Flutter client for the SWEN3 Paperless backend."
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.5.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # HTTP (equivalent to Angular's HttpClient)
+  http: ^1.2.2
+  http_parser: ^4.1.2
+  # State management / dependency injection (equivalent to Angular's inject() + signals)
+  provider: ^6.1.2
+  # Pick PDF files from the device (equivalent to <input type="file">)
+  file_picker: ^13.4.1
+  # PDF preview (equivalent to the <iframe> preview)
+  pdfx: ^2.8.0
+  # "Download" a document by sharing / saving it
+  share_plus: ^13.3.1
+  # Date formatting (equivalent to Angular's DatePipe)
+  intl: ^0.20.3
+  material_ui: ^1.11.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
