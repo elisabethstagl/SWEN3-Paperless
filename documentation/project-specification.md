@@ -645,9 +645,9 @@ Another important lesson was the importance of validation and user feedback. Val
 
 | Task / Feature                   | Time (h) |
 |----------------------------------|:--------:|
-| Integration Tests                |   3.5    |
+| Integration Tests                |   4.0    |
 | Protocol / Project Specification |   0.5    |
-| **Subtotal**                     | **4.0**  |
+| **Subtotal**                     | **4.5**  |
 
 ## Maximilian Jandl
 
