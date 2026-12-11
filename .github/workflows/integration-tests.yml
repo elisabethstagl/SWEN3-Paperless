@@ -1,0 +1,93 @@
+name: integration-tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  integration-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: checkout
+        uses: actions/checkout@v7
+
+      - name: setup node
+        uses: actions/setup-node@v6
+        with:
+          node-version: lts/*
+
+      - name: install newman
+        run: npm install -g newman
+
+      - name: configure environment
+        run: cp .env.example .env
+
+      - name: configure elasticsearch
+        run: sudo sysctl -w vm.max_map_count=1048576
+
+      - name: start application
+        run: |
+          docker compose up -d --build \
+            postgres \
+            rabbitmq \
+            minio \
+            elasticsearch \
+            logstash \
+            backend \
+            ocr-worker \
+            indexing-worker
+
+      - name: wait for application
+        run: |
+          for i in $(seq 1 60); do
+            if curl -fsS --max-time 5 \
+              http://localhost:8081/api/documents > /dev/null \
+              && curl -fsS --max-time 10 \
+              "http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=5s" \
+              | jq -e '.timed_out == false and (.status == "yellow" or .status == "green")' > /dev/null; then
+              echo "Application is ready"
+              exit 0
+            fi
+
+            echo "Waiting for application ($i/60)"
+            sleep 10
+          done
+
+          echo "Application failed to start"
+          exit 1
+
+      - name: run integration tests
+        working-directory: POSTMAN_Paperless
+        run: |
+          mkdir -p ../test-results
+
+          newman run "SWEN-3 Paperless IT.postman_collection.json" \
+            --no-insecure-file-read \
+            --env-var "baseUrl=http://localhost:8081" \
+            --timeout-request 120000 \
+            --timeout-script 30000 \
+            --reporters cli,junit \
+            --reporter-junit-export ../test-results/integration-tests.xml
+
+      - name: upload test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: integration-test-results
+          path: test-results/
+          retention-days: 30
+          if-no-files-found: ignore
+
+      - name: print docker logs
+        if: failure()
+        run: docker compose logs --tail=200
+
+      - name: stop application
+        if: always()
+        run: docker compose down -v
