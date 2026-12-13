@@ -473,6 +473,25 @@ These tests verify that components can be created successfully and that selected
 
 ---
 
+## Integration Tests
+
+Integration tests are implemented using Postman to verify the interaction between the backend REST API, PostgreSQL, MinIO, RabbitMQ, the OCR worker, and Elasticsearch.
+
+The collection covers document and note management, input validation, full-text search, document-specific search, highlighting, and document deletion. Collection variables are used to dynamically store document and note IDs between requests. Polling scripts ensure that asynchronous indexing and deletion operations are completed before subsequent tests are executed.
+
+### Running the Integration Tests
+
+1. Start the application from the project root using `docker compose up -d`.
+2. Wait until all required services are running and ready.
+3. Import the integration test collection from the `Postman` folder into Postman.
+4. Configure the Postman working directory to point to the project's `Postman` folder and ensure that `Musterpruefung.pdf` is selected in the upload request.
+5. Ensure that the collection variable `baseUrl` is set to `http://localhost:8081`.
+6. Open the collection, click **Run**, select all requests, and execute the collection with one iteration.
+
+The tests automatically upload a test document, execute the requests in sequence, verify the results, and delete the test document at the end of a successful run.
+
+
+---
 # Messaging (RabbitMQ)
 
 The project currently contains a basic RabbitMQ integration running in its own container.
@@ -514,21 +533,43 @@ At the end of each sprint, we merge development into main to incorporate all com
 
 
 
-# CI/CD Pipeline
+## CI/CD Pipeline
 
-The project uses GitHub Actions to automate build and testing tasks.
+The project uses GitHub Actions for continuous integration and automated testing. The workflows are automatically triggered on pushes and pull requests to ensure code quality and verify application functionality.
 
-Automated tests are executed as part of the CI workflow to detect errors before changes are integrated.
+### Automated Testing
 
-The backend tests use JUnit and Mockito to verify business logic and repository interactions.
+- **Backend:** Unit tests are executed using JUnit and Mockito with Maven.
+- **Frontend:** Angular unit tests are executed using Vitest.
+- **Integration:** Postman integration tests are executed using Newman, the command-line collection runner for Postman.
 
-The frontend tests use Vitest to validate Angular components and services.
+### Integration Test Workflow
 
-The pipeline helps detect compilation errors, missing dependencies, and failing tests.
+The integration test workflow automatically performs the following steps:
 
-In addition to automated testing, the project includes a workflow for packaging the application into a ZIP archive.
+1. Checks out the repository and installs Node.js and Newman.
+2. Configures the environment using `.env.example`.
+3. Builds and starts the required Docker containers using Docker Compose.
+4. Waits until the backend and Elasticsearch are available.
+5. Executes the Postman integration test collection located in the `POSTMAN_Paperless` folder.
+6. Generates a JUnit XML test report and uploads it as a GitHub Actions artifact.
+7. Prints Docker container logs if the workflow fails.
+8. Stops the Docker containers and removes temporary test volumes after execution, regardless of the test outcome.
 
-The CI/CD setup supports the team's feature-based branching strategy and Pull Request workflow.
+The integration tests verify document and note management, input validation, OCR processing, Elasticsearch indexing, full-text search, highlighting, and document deletion.
+
+Failed test assertions cause the corresponding GitHub Actions job to fail. The integration test workflow can also be triggered manually from the GitHub Actions tab.
+
+### GitHub Actions Workflows
+
+| Workflow | Purpose | Trigger |
+| --- | --- | --- |
+| `tests.yml` | Backend and frontend unit tests | Push, Pull Request |
+| `integration-tests.yml` | Automated Postman integration tests using Newman | Push, Pull Request, Manual |
+| `zip.yml` | Creates and uploads a ZIP archive of the project | Push to `main` |
+
+
+The testing workflows run independently, allowing unit and integration test failures to be identified separately.
 
 ---
 # Lessons Learned 
@@ -590,6 +631,23 @@ Another important lesson was the importance of validation and user feedback. Val
 | Adjusting Frontend/Backend Tests  |   1.0    |
 | Protocol / Project Specification  |   1.0    |
 | **Subtotal**                      | **18.0** |
+
+### Sprint 5
+
+| Task / Feature                   | Time (h) |
+|----------------------------------|:--------:|
+| GenAI Implementation             |   2.5    |
+| Backend Tests                    |   1.0    |
+| Protocol / Project Specification |   0.5    |
+| **Subtotal**                     | **4.0**  |
+
+### Sprint 6
+
+| Task / Feature                   | Time (h) |
+|----------------------------------|:--------:|
+| Integration Tests                |   4.0    |
+| Protocol / Project Specification |   0.5    |
+| **Subtotal**                     | **4.5**  |
 
 ## Maximilian Jandl
 

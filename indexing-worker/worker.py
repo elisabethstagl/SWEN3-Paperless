@@ -1,10 +1,10 @@
 import json
 import logging
 import os
-import socket
 import time
 
 import pika
+import requests
 
 logging.basicConfig(
     level=logging.INFO,
@@ -18,8 +18,8 @@ RABBITMQ_USERNAME = os.environ["RABBITMQ_USERNAME"]
 RABBITMQ_PASSWORD = os.environ["RABBITMQ_PASSWORD"]
 INDEXING_QUEUE = os.getenv("INDEXING_QUEUE", "indexing.request")
 
-LOGSTASH_HOST = os.getenv("LOGSTASH_HOST", "logstash")
-LOGSTASH_PORT = int(os.getenv("LOGSTASH_PORT", "5000"))
+ELASTICSEARCH_URL = os.getenv("ELASTICSEARCH_URL", "http://elasticsearch:9200")
+ELASTICSEARCH_INDEX = os.getenv("ELASTICSEARCH_INDEX", "paperless-documents")
 
 
 def process_message(channel, method, properties, body):
@@ -37,18 +37,18 @@ def process_message(channel, method, properties, body):
                 if field not in message:
                     raise ValueError(f"Missing field: {field}")
 
-        payload = (
-            json.dumps(message, ensure_ascii=False) + "\n"
-        ).encode("utf-8")
+        url = f"{ELASTICSEARCH_URL}/{ELASTICSEARCH_INDEX}/_doc/{document_id}"
 
-        with socket.create_connection(
-            (LOGSTASH_HOST, LOGSTASH_PORT),
-            timeout=10
-        ) as connection:
-            connection.sendall(payload)
+        if operation == "index":
+            del message["operation"]
+            requests.put(url, json=message, timeout=10).raise_for_status()
+        else:
+            response = requests.delete(url, timeout=10)
+            if response.status_code != 404:  # already deleted
+                response.raise_for_status()
 
         logger.info(
-            "Forwarded %s for document %s",
+            "Applied %s for document %s",
             operation,
             document_id
         )
@@ -67,7 +67,7 @@ def process_message(channel, method, properties, body):
         )
 
     except Exception:
-        logger.exception("Forwarding failed")
+        logger.exception("Indexing failed")
 
         # Close the RabbitMQ connection so the unacknowledged
         # message can be redelivered after reconnecting.
