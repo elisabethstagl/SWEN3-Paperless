@@ -38,7 +38,6 @@ jobs:
             rabbitmq \
             minio \
             elasticsearch \
-            logstash \
             backend \
             ocr-worker \
             indexing-worker
