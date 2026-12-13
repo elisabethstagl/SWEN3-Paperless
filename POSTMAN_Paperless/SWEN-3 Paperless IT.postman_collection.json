@@ -1,0 +1,1897 @@
+{
+  "info": {
+    "_postman_id": "fcff5f4b-0d3c-40d6-8e01-c44316f6e784",
+    "name": "SWEN-3 Paperless IT",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "29609631"
+  },
+  "item": [
+    {
+      "name": "Documents",
+      "item": [
+        {
+          "name": "UPLOAD document",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.unset(\"documentId\");",
+                  "pm.collectionVariables.unset(\"noteId\");",
+                  "",
+                  "pm.collectionVariables.set(",
+                  "    \"missingId\",",
+                  "    pm.variables.replaceIn(\"{{$guid}}\")",
+                  ");",
+                  "",
+                  "pm.collectionVariables.set(\"searchAttempts\", 0);",
+                  "",
+                  "console.log(\"Starting new integration test run\");",
+                  "console.log(\"Request body mode:\", pm.request.body.mode);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201 Created\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 201) {",
+                  "    const response = pm.response.json();",
+                  "",
+                  "    const validId =",
+                  "        typeof response.id === \"string\" &&",
+                  "        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i",
+                  "            .test(response.id);",
+                  "",
+                  "    pm.test(\"Document has a valid ID\", function () {",
+                  "        pm.expect(validId).to.be.true;",
+                  "    });",
+                  "",
+                  "    pm.test(\"Filename is correct\", function () {",
+                  "        pm.expect(response.filename).to.eql(",
+                  "            pm.collectionVariables.get(\"filename\")",
+                  "        );",
+                  "    });",
+                  "",
+                  "    pm.test(\"Page count is correct\", function () {",
+                  "        pm.expect(response.pages).to.eql(",
+                  "            Number(pm.collectionVariables.get(\"pageCount\"))",
+                  "        );",
+                  "    });",
+                  "",
+                  "    if (validId) {",
+                  "        pm.collectionVariables.set(",
+                  "            \"documentId\",",
+                  "            response.id",
+                  "        );",
+                  "    } else {",
+                  "        pm.execution.setNextRequest(null);",
+                  "    }",
+                  "",
+                  "} else {",
+                  "    console.error(\"Upload failed:\", pm.response.text());",
+                  "    pm.execution.setNextRequest(null);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src":
+                    "Musterpruefung.pdf"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/documents",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "documents"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET document by ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Correct document is returned\", function () {",
+                  "    pm.expect(pm.response.json().id).to.eql(",
+                  "        pm.collectionVariables.get(\"documentId\")",
+                  "    );",
+                  "});",
+                  "",
+                  "pm.test(\"Filename is correct\", function () {",
+                  "    pm.expect(pm.response.json().filename).to.eql(",
+                  "        pm.collectionVariables.get(\"filename\")",
+                  "    );",
+                  "});",
+                  "",
+                  "pm.test(\"Page count is correct\", function () {",
+                  "    pm.expect(pm.response.json().pages).to.eql(",
+                  "        Number(pm.collectionVariables.get(\"pageCount\"))",
+                  "    );",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/documents/{{documentId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "documents",
+                "{{documentId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET document file",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Content type is application/pdf\", function () {",
+                  "    pm.expect(",
+                  "        pm.response.headers.get(\"Content-Type\")",
+                  "    ).to.include(\"application/pdf\");",
+                  "});",
+                  "",
+                  "pm.test(\"Response contains a PDF file\", function () {",
+                  "    pm.expect(pm.response.text()).to.match(/^%PDF-/);",
+                  "});",
+                  "",
+                  "pm.test(\"PDF is not empty\", function () {",
+                  "    pm.expect(pm.response.responseSize)",
+                  "        .to.be.above(0);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/documents/{{documentId}}/file",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "documents",
+                "{{documentId}}",
+                "file"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET all documents",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response is an array\", function () {",
+                  "    pm.expect(pm.response.json()).to.be.an(\"array\");",
+                  "});",
+                  "",
+                  "pm.test(\"Uploaded document exists in list\", function () {",
+                  "    const documents = pm.response.json();",
+                  "",
+                  "    const document = documents.find(",
+                  "        doc => doc.id ===",
+                  "            pm.collectionVariables.get(\"documentId\")",
+                  "    );",
+                  "",
+                  "    pm.expect(document).to.exist;",
+                  "",
+                  "    pm.expect(document.filename).to.eql(",
+                  "        pm.collectionVariables.get(\"filename\")",
+                  "    );",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/documents",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "documents"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "UPDATE document",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Document ID remains unchanged\", function () {",
+                  "    pm.expect(pm.response.json().id).to.eql(",
+                  "        pm.collectionVariables.get(\"documentId\")",
+                  "    );",
+                  "});",
+                  "",
+                  "pm.test(\"Filename was updated\", function () {",
+                  "    pm.expect(pm.response.json().filename).to.eql(",
+                  "        pm.collectionVariables.get(\"updatedFilename\")",
+                  "    );",
+                  "});",
+                  "",
+                  "pm.test(\"Author was updated\", function () {",
+                  "    pm.expect(pm.response.json().author)",
+                  "        .to.eql(\"Integration Test Tester\");",
+                  "});",
+                  "",
+                  "pm.test(\"Creator was updated\", function () {",
+                  "    pm.expect(pm.response.json().creator)",
+                  "        .to.eql(\"Postman\");",
+                  "});",
+                  "",
+                  "pm.test(\"Page count remains correct\", function () {",
+                  "    pm.expect(pm.response.json().pages).to.eql(",
+                  "        Number(pm.collectionVariables.get(\"pageCount\"))",
+                  "    );",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"filename\": \"{{updatedFilename}}\",\r\n    \"author\": \"Integration Test Tester\",\r\n    \"creator\": \"Postman\",\r\n    \"pages\": {{pageCount}}\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/documents/{{documentId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "documents",
+                "{{documentId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Verify document update",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Correct document is returned\", function () {",
+                  "    pm.expect(pm.response.json().id).to.eql(",
+                  "        pm.collectionVariables.get(\"documentId\")",
+                  "    );",
+                  "});",
+                  "",
+                  "pm.test(\"Updated filename was persisted\", function () {",
+                  "    pm.expect(pm.response.json().filename).to.eql(",
+                  "        pm.collectionVariables.get(\"updatedFilename\")",
+                  "    );",
+                  "});",
+                  "",
+                  "pm.test(\"Updated author was persisted\", function () {",
+                  "    pm.expect(pm.response.json().author)",
+                  "        .to.eql(\"Integration Test Tester\");",
+                  "});",
+                  "",
+                  "pm.test(\"Updated creator was persisted\", function () {",
+                  "    pm.expect(pm.response.json().creator)",
+                  "        .to.eql(\"Postman\");",
+                  "});",
+                  "",
+                  "pm.test(\"Page count is correct\", function () {",
+                  "    pm.expect(pm.response.json().pages).to.eql(",
+                  "        Number(pm.collectionVariables.get(\"pageCount\"))",
+                  "    );",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/documents/{{documentId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "documents",
+                "{{documentId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Reject invalid document update",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400 Bad Request\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"filename\": \"\",\r\n    \"author\": \"Integration Test Tester\",\r\n    \"creator\": \"Postman\",\r\n    \"pages\": 0\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/documents/{{documentId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "documents",
+                "{{documentId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Verify document unchanged after invalid update",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Filename was not overwritten\", function () {",
+                  "    pm.expect(pm.response.json().filename).to.eql(",
+                  "        pm.collectionVariables.get(\"updatedFilename\")",
+                  "    );",
+                  "});",
+                  "",
+                  "pm.test(\"Page count was not overwritten\", function () {",
+                  "    pm.expect(pm.response.json().pages).to.eql(",
+                  "        Number(pm.collectionVariables.get(\"pageCount\"))",
+                  "    );",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/documents/{{documentId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "documents",
+                "{{documentId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET nonexistent document",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 404 Not Found\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/documents/{{missingId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "documents",
+                "{{missingId}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Notes",
+      "item": [
+        {
+          "name": "CREATE note",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201 Created\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 201) {",
+                  "    const response = pm.response.json();",
+                  "",
+                  "    const validId =",
+                  "        typeof response.id === \"string\" &&",
+                  "        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i",
+                  "            .test(response.id);",
+                  "",
+                  "    pm.test(\"Note has a valid ID\", function () {",
+                  "        pm.expect(validId).to.be.true;",
+                  "    });",
+                  "",
+                  "    pm.test(\"Note content is correct\", function () {",
+                  "        pm.expect(response.content).to.eql(",
+                  "            pm.collectionVariables.get(\"noteContent\")",
+                  "        );",
+                  "    });",
+                  "",
+                  "    if (validId) {",
+                  "        pm.collectionVariables.set(",
+                  "            \"noteId\",",
+                  "            response.id",
+                  "        );",
+                  "",
+                  "        console.log(\"Saved note ID:\", response.id);",
+                  "    } else {",
+                  "        pm.execution.setNextRequest(null);",
+                  "    }",
+                  "",
+                  "} else {",
+                  "    console.error(\"Note creation failed:\", pm.response.text());",
+                  "    pm.execution.setNextRequest(null);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"content\": \"{{noteContent}}\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/documents/{{documentId}}/notes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "documents",
+                "{{documentId}}",
+                "notes"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET note by ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Correct note is returned\", function () {",
+                  "    pm.expect(pm.response.json().id).to.eql(",
+                  "        pm.collectionVariables.get(\"noteId\")",
+                  "    );",
+                  "});",
+                  "",
+                  "pm.test(\"Note content is correct\", function () {",
+                  "    pm.expect(pm.response.json().content).to.eql(",
+                  "        pm.collectionVariables.get(\"noteContent\")",
+                  "    );",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/documents/{{documentId}}/notes/{{noteId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "documents",
+                "{{documentId}}",
+                "notes",
+                "{{noteId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET all notes",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response is an array\", function () {",
+                  "    pm.expect(pm.response.json()).to.be.an(\"array\");",
+                  "});",
+                  "",
+                  "pm.test(\"Created note exists in list\", function () {",
+                  "    const notes = pm.response.json();",
+                  "",
+                  "    const note = notes.find(",
+                  "        n => n.id === pm.collectionVariables.get(\"noteId\")",
+                  "    );",
+                  "",
+                  "    pm.expect(note).to.exist;",
+                  "",
+                  "    pm.expect(note.content).to.eql(",
+                  "        pm.collectionVariables.get(\"noteContent\")",
+                  "    );",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/documents/{{documentId}}/notes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "documents",
+                "{{documentId}}",
+                "notes"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "UPDATE note",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Note ID remains unchanged\", function () {",
+                  "    pm.expect(pm.response.json().id).to.eql(",
+                  "        pm.collectionVariables.get(\"noteId\")",
+                  "    );",
+                  "});",
+                  "",
+                  "pm.test(\"Note content was updated\", function () {",
+                  "    pm.expect(pm.response.json().content).to.eql(",
+                  "        pm.collectionVariables.get(\"updatedNoteContent\")",
+                  "    );",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"content\": \"{{updatedNoteContent}}\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/documents/{{documentId}}/notes/{{noteId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "documents",
+                "{{documentId}}",
+                "notes",
+                "{{noteId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Verify note update",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Correct note is returned\", function () {",
+                  "    pm.expect(pm.response.json().id).to.eql(",
+                  "        pm.collectionVariables.get(\"noteId\")",
+                  "    );",
+                  "});",
+                  "",
+                  "pm.test(\"Updated note content was persisted\", function () {",
+                  "    pm.expect(pm.response.json().content).to.eql(",
+                  "        pm.collectionVariables.get(\"updatedNoteContent\")",
+                  "    );",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/documents/{{documentId}}/notes/{{noteId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "documents",
+                "{{documentId}}",
+                "notes",
+                "{{noteId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Reject empty note",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400 Bad Request\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"content\": \"\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/documents/{{documentId}}/notes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "documents",
+                "{{documentId}}",
+                "notes"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Reject note exceeding 500 chars",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"longNoteContent\", \"a\".repeat(501));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400 Bad Request\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"content\": \"{{longNoteContent}}\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/documents/{{documentId}}/notes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "documents",
+                "{{documentId}}",
+                "notes"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "CREATE note for nonexistent doc",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 404 Not Found\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"content\": \"{{noteContent}}\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/documents/{{missingId}}/notes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "documents",
+                "{{missingId}}",
+                "notes"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET note using wrong document ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 404 Not Found\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/documents/{{missingId}}/notes/{{noteId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "documents",
+                "{{missingId}}",
+                "notes",
+                "{{noteId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE note",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 204 No Content\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});",
+                  "",
+                  "pm.test(\"Response body is empty\", function () {",
+                  "    pm.expect(pm.response.text()).to.eql(\"\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/documents/{{documentId}}/notes/{{noteId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "documents",
+                "{{documentId}}",
+                "notes",
+                "{{noteId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Verify note deletion",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Deleted note returns 404 Not Found\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/documents/{{documentId}}/notes/{{noteId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "documents",
+                "{{documentId}}",
+                "notes",
+                "{{noteId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Verify notes list is empty",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response is an array\", function () {",
+                  "    pm.expect(pm.response.json()).to.be.an(\"array\");",
+                  "});",
+                  "",
+                  "pm.test(\"Document has no remaining notes\", function () {",
+                  "    pm.expect(pm.response.json()).to.have.lengthOf(0);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/documents/{{documentId}}/notes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "documents",
+                "{{documentId}}",
+                "notes"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Elasticsearch",
+      "item": [
+        {
+          "name": "Wait for document to be indexed",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const delay = Number(",
+                  "    pm.collectionVariables.get(\"searchDelayMs\") || 5000",
+                  ");",
+                  "",
+                  "setTimeout(function () {}, delay);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const maxAttempts = Number(",
+                  "    pm.collectionVariables.get(\"maxSearchAttempts\") || 120",
+                  ");",
+                  "",
+                  "const documentId =",
+                  "    pm.collectionVariables.get(\"documentId\");",
+                  "",
+                  "let attempts = Number(",
+                  "    pm.collectionVariables.get(\"searchAttempts\") || 0",
+                  ");",
+                  "",
+                  "attempts++;",
+                  "",
+                  "pm.collectionVariables.set(\"searchAttempts\", attempts);",
+                  "",
+                  "let found = false;",
+                  "const status = pm.response.code;",
+                  "",
+                  "if (status === 200) {",
+                  "    const results = pm.response.json();",
+                  "",
+                  "    found = Array.isArray(results) &&",
+                  "        results.some(doc => doc.id === documentId);",
+                  "}",
+                  "",
+                  "console.log(",
+                  "    `Indexing attempt ${attempts}/${maxAttempts}`,",
+                  "    `HTTP status: ${status}`,",
+                  "    `Document found: ${found}`,",
+                  "    `Expected ID: ${documentId}`",
+                  ");",
+                  "",
+                  "if (found) {",
+                  "",
+                  "    pm.test(\"Status code is 200 OK\", function () {",
+                  "        pm.response.to.have.status(200);",
+                  "    });",
+                  "",
+                  "    pm.test(\"Uploaded document is indexed\", function () {",
+                  "        pm.expect(found).to.be.true;",
+                  "    });",
+                  "",
+                  "    pm.collectionVariables.set(\"searchAttempts\", 0);",
+                  "",
+                  "} else if (",
+                  "    attempts < maxAttempts &&",
+                  "    [200, 500, 502, 503, 504].includes(status)",
+                  ") {",
+                  "",
+                  "    console.warn(\"Document or search service not ready. Retrying...\");",
+                  "",
+                  "    pm.execution.setNextRequest(pm.info.requestId);",
+                  "",
+                  "} else {",
+                  "",
+                  "    pm.test(\"Elasticsearch endpoint returns 200 OK\", function () {",
+                  "        pm.response.to.have.status(200);",
+                  "    });",
+                  "",
+                  "    pm.test(\"Document indexed within retry limit\", function () {",
+                  "        pm.expect(found).to.be.true;",
+                  "    });",
+                  "",
+                  "    console.error(\"Indexing failed:\", pm.response.text());",
+                  "",
+                  "    pm.collectionVariables.set(\"searchAttempts\", 0);",
+                  "",
+                  "    pm.execution.setNextRequest(null);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/elasticsearch/search?q={{searchTerm}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "elasticsearch",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "{{searchTerm}}"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Search by doc title",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response is an array\", function () {",
+                  "    pm.expect(pm.response.json()).to.be.an(\"array\");",
+                  "});",
+                  "",
+                  "pm.test(\"Search returns uploaded document\", function () {",
+                  "    const results = pm.response.json();",
+                  "",
+                  "    const document = results.find(",
+                  "        doc => doc.id ===",
+                  "            pm.collectionVariables.get(\"documentId\")",
+                  "    );",
+                  "",
+                  "    pm.expect(document).to.exist;",
+                  "});",
+                  "",
+                  "pm.test(\"Indexed title is up to date\", function () {",
+                  "    const document = pm.response.json().find(",
+                  "        doc => doc.id ===",
+                  "            pm.collectionVariables.get(\"documentId\")",
+                  "    );",
+                  "",
+                  "    pm.expect(document).to.exist;",
+                  "",
+                  "    pm.expect(document.title).to.eql(",
+                  "        pm.collectionVariables.get(\"updatedFilename\")",
+                  "    );",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/elasticsearch/search?q={{titleSearchTerm}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "elasticsearch",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "{{titleSearchTerm}}"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Search by PDF content",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response is an array\", function () {",
+                  "    pm.expect(pm.response.json()).to.be.an(\"array\");",
+                  "});",
+                  "",
+                  "pm.test(\"Content search finds uploaded document\", function () {",
+                  "    const document = pm.response.json().find(",
+                  "        doc => doc.id ===",
+                  "            pm.collectionVariables.get(\"documentId\")",
+                  "    );",
+                  "",
+                  "    pm.expect(document).to.exist;",
+                  "});",
+                  "",
+                  "pm.test(\"Indexed content contains search term\", function () {",
+                  "    const document = pm.response.json().find(",
+                  "        doc => doc.id ===",
+                  "            pm.collectionVariables.get(\"documentId\")",
+                  "    );",
+                  "",
+                  "    pm.expect(document).to.exist;",
+                  "    pm.expect(document.content).to.be.a(\"string\");",
+                  "",
+                  "    pm.expect(document.content.toLowerCase()).to.include(",
+                  "        pm.collectionVariables.get(\"searchTerm\").toLowerCase()",
+                  "    );",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/elasticsearch/search?q={{searchTerm}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "elasticsearch",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "{{searchTerm}}"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Search for nonexistent term",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response is an array\", function () {",
+                  "    pm.expect(pm.response.json()).to.be.an(\"array\");",
+                  "});",
+                  "",
+                  "pm.test(\"Search returns no matching documents\", function () {",
+                  "    pm.expect(pm.response.json()).to.have.lengthOf(0);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/elasticsearch/search?q={{noMatchTerm}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "elasticsearch",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "{{noMatchTerm}}"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Search within specific document and verify highlighting",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Correct document ID is returned\", function () {",
+                  "    pm.expect(pm.response.json().documentId).to.eql(",
+                  "        pm.collectionVariables.get(\"documentId\")",
+                  "    );",
+                  "});",
+                  "",
+                  "pm.test(\"Snippets are returned as an array\", function () {",
+                  "    pm.expect(pm.response.json().snippets)",
+                  "        .to.be.an(\"array\");",
+                  "});",
+                  "",
+                  "pm.test(\"At least one matching snippet exists\", function () {",
+                  "    pm.expect(pm.response.json().snippets)",
+                  "        .to.not.be.empty;",
+                  "});",
+                  "",
+                  "pm.test(\"Search term is correctly highlighted\", function () {",
+                  "    const snippets = pm.response.json().snippets;",
+                  "",
+                  "    const term = pm.collectionVariables",
+                  "        .get(\"searchTerm\").toLowerCase();",
+                  "",
+                  "    const expectedHighlight =",
+                  "        \"[[hit]]\" + term + \"[[/hit]]\";",
+                  "",
+                  "    const highlighted = snippets.some(",
+                  "        snippet => snippet.toLowerCase()",
+                  "            .includes(expectedHighlight)",
+                  "    );",
+                  "",
+                  "    pm.expect(highlighted).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/elasticsearch/documents/{{documentId}}/search?q={{searchTerm}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "elasticsearch",
+                "documents",
+                "{{documentId}}",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "{{searchTerm}}"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Search without query parameter",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400 Bad Request\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/elasticsearch/search",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "elasticsearch",
+                "search"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Cleanup",
+      "item": [
+        {
+          "name": "DELETE document",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 204 No Content\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});",
+                  "",
+                  "pm.test(\"Response body is empty\", function () {",
+                  "    pm.expect(pm.response.text()).to.eql(\"\");",
+                  "});",
+                  "",
+                  "pm.collectionVariables.set(\"deleteSearchAttempts\", 0);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/documents/{{documentId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "documents",
+                "{{documentId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Verify document deletion",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Deleted document returns 404 Not Found\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/documents/{{documentId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "documents",
+                "{{documentId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Verify PDF deletion",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Deleted PDF returns 404 Not Found\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/documents/{{documentId}}/file",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "documents",
+                "{{documentId}}",
+                "file"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Verify doc no longer in list",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response is an array\", function () {",
+                  "    pm.expect(pm.response.json()).to.be.an(\"array\");",
+                  "});",
+                  "",
+                  "pm.test(\"Deleted document is absent from list\", function () {",
+                  "    const documentId =",
+                  "        pm.collectionVariables.get(\"documentId\");",
+                  "",
+                  "    const exists = pm.response.json().some(",
+                  "        doc => doc.id === documentId",
+                  "    );",
+                  "",
+                  "    pm.expect(exists).to.be.false;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/documents",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "documents"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE nonexistent doc",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Deleting nonexistent document returns 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/documents/{{documentId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "documents",
+                "{{documentId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Verify removal from Elasticsearch",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const attempts = Number(",
+                  "    pm.collectionVariables.get(\"deleteSearchAttempts\") || 0",
+                  ");",
+                  "",
+                  "if (attempts > 0) {",
+                  "    setTimeout(function () {}, 2000);",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let attempts = Number(",
+                  "    pm.collectionVariables.get(\"deleteSearchAttempts\") || 0",
+                  ");",
+                  "",
+                  "const maxAttempts = 30;",
+                  "",
+                  "const documentId =",
+                  "    pm.collectionVariables.get(\"documentId\");",
+                  "",
+                  "attempts++;",
+                  "",
+                  "pm.collectionVariables.set(",
+                  "    \"deleteSearchAttempts\",",
+                  "    attempts",
+                  ");",
+                  "",
+                  "let removed = false;",
+                  "",
+                  "if (pm.response.code === 200) {",
+                  "    const results = pm.response.json();",
+                  "",
+                  "    removed = Array.isArray(results) &&",
+                  "        !results.some(doc => doc.id === documentId);",
+                  "}",
+                  "",
+                  "console.log(",
+                  "    \"Deletion attempt \" + attempts + \"/\" + maxAttempts,",
+                  "    \"Document removed:\", removed",
+                  ");",
+                  "",
+                  "if (removed) {",
+                  "",
+                  "    pm.test(\"Status code is 200 OK\", function () {",
+                  "        pm.response.to.have.status(200);",
+                  "    });",
+                  "",
+                  "    pm.test(\"Deleted document is absent from Elasticsearch\", function () {",
+                  "        pm.expect(removed).to.be.true;",
+                  "    });",
+                  "",
+                  "    pm.collectionVariables.set(\"deleteSearchAttempts\", 0);",
+                  "",
+                  "} else if (attempts < maxAttempts) {",
+                  "",
+                  "    pm.execution.setNextRequest(pm.info.requestId);",
+                  "",
+                  "} else {",
+                  "",
+                  "    pm.test(\"Document removed from index within timeout\", function () {",
+                  "        pm.expect(removed).to.be.true;",
+                  "    });",
+                  "",
+                  "    console.error(\"Elasticsearch deletion timed out\");",
+                  "",
+                  "    pm.collectionVariables.set(\"deleteSearchAttempts\", 0);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/elasticsearch/search?q={{searchTerm}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "elasticsearch",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "{{searchTerm}}"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Verify deleted doc has no search snippets",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Deleted document has no searchable content\", function () {",
+                  "    pm.expect(pm.response.json().snippets)",
+                  "        .to.be.an(\"array\")",
+                  "        .that.is.empty;",
+                  "});",
+                  "",
+                  "if (pm.response.code === 200 &&",
+                  "    Array.isArray(pm.response.json().snippets) &&",
+                  "    pm.response.json().snippets.length === 0) {",
+                  "",
+                  "    console.log(",
+                  "        \"Integration test document:\",",
+                  "        pm.collectionVariables.get(\"documentId\")",
+                  "    );",
+                  "",
+                  "    pm.collectionVariables.unset(\"documentId\");",
+                  "    pm.collectionVariables.unset(\"noteId\");",
+                  "    pm.collectionVariables.unset(\"missingId\");",
+                  "",
+                  "    pm.collectionVariables.set(\"searchAttempts\", 0);",
+                  "    pm.collectionVariables.set(\"deleteSearchAttempts\", 0);",
+                  "",
+                  "    console.log(\"Integration test variables cleared\");",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/elasticsearch/documents/{{documentId}}/search?q={{searchTerm}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "elasticsearch",
+                "documents",
+                "{{documentId}}",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "{{searchTerm}}"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8081"
+    },
+    {
+      "key": "missingId",
+      "value": "e349a485-ab24-458d-8d2e-3fb19b851595"
+    },
+    {
+      "key": "searchTerm",
+      "value": "SettingsBundle"
+    },
+    {
+      "key": "searchAttempts",
+      "value": "0"
+    },
+    {
+      "key": "filename",
+      "value": "Musterpruefung.pdf"
+    },
+    {
+      "key": "pageCount",
+      "value": "1"
+    },
+    {
+      "key": "updatedFilename",
+      "value": "Musterpruefung-updated.pdf"
+    },
+    {
+      "key": "noteContent",
+      "value": "Integration test note"
+    },
+    {
+      "key": "updatedNoteContent",
+      "value": "Updated integration test note"
+    },
+    {
+      "key": "titleSearchTerm",
+      "value": "Musterpruefung-updated"
+    },
+    {
+      "key": "noMatchTerm",
+      "value": "xyz123456789"
+    },
+    {
+      "key": "searchDelayMs",
+      "value": "5000"
+    },
+    {
+      "key": "deleteSearchAttempts",
+      "value": "0"
+    },
+    {
+      "key": "maxSearchAttempts",
+      "value": "120"
+    },
+    {
+      "key": "documentId",
+      "value": ""
+    },
+    {
+      "key": "noteId",
+      "value": ""
+    }
+  ]
+}

@@ -122,16 +122,6 @@ services:
     volumes:
       - es-data:/usr/share/elasticsearch/data
 
-  kibana:
-    image: docker.elastic.co/kibana/kibana:9.4.1
-    environment:
-      - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
-      - LOGGING_ROOT_LEVEL=error
-    ports:
-      - "127.0.0.1:5601:5601"
-    depends_on:
-      - elasticsearch
-
   indexing-worker:
     build: ./indexing-worker
     environment:
