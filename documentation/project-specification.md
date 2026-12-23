@@ -1,6 +1,6 @@
 # Paperless – Document Management System
 
-Semester project for **Software Engineering 3 (SWEN3)** at FH Technikum Wien.
+Semester project for **Software Engineering 3 (SWEN3)** at FH Technikum Wien. [Github Repository](https://github.com/elisabethstagl/SWEN3-Paperless)
 
 
 Paperless is a document management system that allows users to upload, manage, search, and process PDF documents. Document metadata is stored in PostgreSQL, while PDF files and OCR results are stored in MinIO.
@@ -9,7 +9,7 @@ Uploaded documents are automatically processed using OCR. The extracted text is 
 
 The application provides an Angular frontend with a global search bar, document-specific search, and highlighted search results.
 
-AI-generated summaries are planned for future development.
+The application automatically generates AI-based document summaries using the extracted OCR text. In addition to the Angular web frontend, a Flutter-based mobile application provides access to the document management functionality on mobile devices.
 
 ### Team members:
 * Jandl Maximilian
@@ -54,14 +54,14 @@ The following technologies have been integrated into the project:
 | Pika | RabbitMQ communication in Python |
 | Poppler | PDF rendering for OCR processing |
 | Elasticsearch | Full-text search, document indexing, and search result highlighting |
-| Kibana | Optional interface for inspecting and debugging Elasticsearch data |
 
-
-Generative AI features, such as automatic document summaries, are planned for future development.
 
 ---
 
 ## Project Structure
+
+### UML Class Diagram
+![SWEN3_paperless_uml.png](SWEN3_paperless_uml.png)
 
 ### Backend Structure
 
@@ -87,6 +87,9 @@ SWEN3-Paperless/
 │       │   └── resources/
 │       └── test/
 ├── frontend/
+├── genai-worker/
+├── indexing-worker/
+├── mobile/
 ├── nginx/
 ├── ocr-worker/
 ├── .env
@@ -121,16 +124,18 @@ Fill in the required values in the `.env` file. The `.env` file contains local c
 
 ### 2. Start the Application
 
-From the project root directory, start the complete application and its required infrastructure using Docker Compose:
+From the project root directory, start the complete application and its required infrastructure using Docker Compose (with --build for building the containers or start fresh after changes):
+
+```bash
+docker compose up -d --build
+```
 
 ```bash
 docker compose up -d
 ```
 
 
-This starts the application and its configured infrastructure, including the Angular frontend, Spring Boot backend, PostgreSQL database, RabbitMQ message broker, MinIO object storage, Python OCR worker, and Elasticsearch.
-
-Kibana is available as an optional tool for inspecting Elasticsearch indices, testing queries, and debugging search functionality. It is not required for the document management application to work.
+This starts the application and its configured infrastructure, including the Angular frontend, Spring Boot backend, PostgreSQL database, RabbitMQ message broker, MinIO object storage, Python OCR worker, Elasticsearch and GenAI.
 
 Once the containers are running, the application is available at:
 
@@ -138,13 +143,7 @@ Once the containers are running, the application is available at:
 - Backend REST API: http://localhost:8081/api/documents
 - Elasticsearch: http://localhost:9200
 
-### 3. Test the REST API
-
-A Postman collection is included in the project for testing the available REST endpoints.
-
-Import the provided Postman collection into Postman. The collection contains requests for the document and note endpoints and can be used to manually test the REST API after the application has started.
-
-### 4. Stop the Application
+### 3. Stop the Application
 
 To stop and remove the containers started by Docker Compose, run:
 
@@ -192,13 +191,12 @@ Base path:
 
 ## Elasticsearch Search Endpoints
 
-The backend provides REST endpoints for searching indexed documents and rebuilding the Elasticsearch index.
+The backend provides REST endpoints for searching indexed documents.
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
 | `GET` | `/api/elasticsearch/search?q={query}` | Search across indexed documents using document titles and OCR content |
 | `GET` | `/api/elasticsearch/documents/{id}/search?q={query}` | Search within a specific document and return highlighted OCR text excerpts |
-| `POST` | `/api/elasticsearch/reindex` | Reindex existing documents using their metadata and stored OCR text |
 
 ### Global Document Search
 
@@ -221,15 +219,6 @@ Example:
 The response contains the document ID and matching text excerpts. Matching terms are marked using `[[HIT]]` and `[[/HIT]]` tags, which the frontend converts into highlighted text.
 
 The number of returned excerpts is configured in the Elasticsearch highlighting settings. A single excerpt may contain multiple matching terms.
-
-### Reindexing
-
-The reindex endpoint rebuilds Elasticsearch entries for existing documents using metadata from PostgreSQL and OCR text stored in MinIO.
-
-This is useful when documents were uploaded before Elasticsearch integration or when the search index needs to be restored.
-
-The reindex endpoint is intended for administrative use and should be access-restricted in a production environment.
-
 
 ---
 
@@ -271,6 +260,31 @@ The frontend communicates with the backend through HTTP requests.
 
 ---
 
+# Mobile Application
+
+In addition to the Angular web frontend, the application includes a mobile client developed using Flutter and Dart. The mobile application is designed for Android and iOS and provides access to the existing Paperless backend through the same REST API.
+
+## Features
+
+- **Document Overview:** Display uploaded documents in a mobile-friendly layout.
+- **PDF Upload:** Select and upload PDF documents using the device's file picker.
+- **PDF Preview:** View PDF documents directly within the application.
+- **Document Management:** View, edit, and delete documents.
+- **Note Management:** Create, view, edit, and delete notes associated with documents.
+- **Global Full-Text Search:** Search across uploaded documents using Elasticsearch.
+- **Document-Specific Search:** Search within individual documents and display highlighted search results.
+- **PDF Sharing:** Share or save PDF documents using the device's native share functionality.
+
+## Mobile Architecture
+
+The mobile application follows a similar architecture to the Angular frontend and is organized into components, pages, services, and models.
+
+Flutter's Provider package and ChangeNotifier are used for state management. The document details page is divided into three tabs: Preview, Details, and Notes, providing a layout adapted to smaller screens.
+
+The mobile application communicates with the Spring Boot backend through HTTP requests. The backend URL can be configured using the `API_BASE_URL` parameter, allowing the application to connect to the backend from an emulator or a physical mobile device.
+
+---
+
 # Validation and Error Handling
 
 The application implements validation on both the frontend and backend to prevent invalid data from being processed.
@@ -303,6 +317,21 @@ Examples include:
 
 The Angular frontend displays feedback through Angular Material snackbars. Successful operations are indicated by success messages, while failed operations display error messages.
 
+
+## Stability Patterns
+
+The application implements several stability mechanisms to improve reliability when communicating with external services and processing documents asynchronously.
+
+- **Retry Pattern:** The GenAI worker retries requests when temporary API errors or connection problems occur.
+- **Timeouts:** HTTP requests to external services use timeouts to prevent operations from blocking indefinitely.
+- **Reconnection:** The indexing worker attempts to reconnect when its connection to RabbitMQ is interrupted.
+- **Message Acknowledgement:** RabbitMQ acknowledgements are used to confirm message processing.
+- **Exception Handling:** The backend uses centralized exception handling to return appropriate HTTP status codes.
+- **Input Validation:** Invalid input is detected before further processing.
+- **Asynchronous Processing:** Time-consuming operations are separated from the main application to avoid blocking document uploads.
+
+These mechanisms improve the stability of the application and reduce the impact of temporary service failures.
+
 ---
 
 
@@ -327,7 +356,7 @@ The communication uses two main queues:
 
 RabbitMQ separates the backend from the OCR worker, allowing both services to communicate without directly calling each other. Messages can also remain in the queues until a consumer is available.
 
-Additionally, the queues `genai.request` and `genai.result` are configured for future AI-based document processing.
+Additionally, the queues `genai.request` and `genai.result` are used for asynchronous A
 
 ---
 
@@ -356,6 +385,21 @@ Each indexed document contains the following information:
 | `createdAt` | Document creation date |
 
 Documents are stored in the Elasticsearch index `paperless-documents`.
+
+## Indexing Worker
+
+The indexing worker is implemented in Python and runs as a separate Docker container. It is responsible for indexing, updating, and removing documents in Elasticsearch.
+
+The Spring Boot backend sends indexing requests to the RabbitMQ queue `indexing.request`. Each message contains the document UUID, the requested operation, and the required document data.
+
+The indexing worker supports two operations:
+
+- **Index:** Create or update a document in Elasticsearch.
+- **Delete:** Remove a document from the Elasticsearch index.
+
+Messages are acknowledged after successful processing. Invalid messages are rejected, while temporary failures can result in messages being delivered again after the worker reconnects.
+
+This architecture separates document indexing from the main application and allows Elasticsearch operations to be performed asynchronously.
 
 ## Full-Text Search
 
@@ -393,22 +437,82 @@ The Elasticsearch index is synchronized with document operations in the backend.
 - **OCR Completion:** Extracted text is automatically indexed after OCR processing.
 - **Document Updates:** Relevant document metadata is updated in Elasticsearch.
 - **Document Deletion:** The corresponding Elasticsearch entry is removed when a document is deleted.
-- **Reindexing:** Existing documents can be indexed again using their PostgreSQL metadata and OCR text stored in MinIO.
 
 PostgreSQL and MinIO remain the primary storage systems. Elasticsearch is used as a search index and does not replace either database or object storage.
 
-## Kibana
+---
 
-Kibana is included as an optional development and debugging tool.
+# Generative AI (GenAI)
 
-It can be used to inspect indexed documents, execute Elasticsearch queries, and analyze search data.
+The application integrates generative artificial intelligence to automatically generate summaries of uploaded PDF documents. This allows users to obtain a short overview of a document's content without having to read the entire document.
 
-Kibana is not required for normal application operation. The Spring Boot backend communicates directly with Elasticsearch.
+## GenAI Worker
 
+The GenAI worker is implemented in Python and runs as a separate Docker container. It communicates with the Spring Boot backend asynchronously through RabbitMQ.
+
+After OCR processing is completed, the extracted text is available in MinIO. The GenAI worker retrieves the text and sends it to a large language model through the OpenRouter API.
+
+The default model is `openai/gpt-4o-mini`, which can be changed through the environment configuration. The model is instructed to generate an English summary containing a maximum of five sentences.
+
+## GenAI Processing Workflow
+
+1. A PDF document is uploaded and processed by the OCR worker.
+2. The extracted text is stored in MinIO.
+3. The backend sends a GenAI request containing the document UUID to RabbitMQ.
+4. The GenAI worker retrieves the extracted text from MinIO.
+5. The text is sent to the OpenRouter API to generate a summary.
+6. The generated summary and document UUID are sent back to the backend through RabbitMQ.
+7. The backend stores the generated summary in PostgreSQL as part of the corresponding document.
+
+## RabbitMQ Communication
+
+The GenAI processing workflow uses two queues:
+
+- **`genai.request`:** Contains the document UUID required to retrieve the extracted text and generate a summary.
+- **`genai.result`:** Contains the document UUID and the generated summary returned by the GenAI worker.
+
+The asynchronous architecture allows summaries to be generated independently of the document upload process.
+
+## Configuration and Error Handling
+
+The OpenRouter API key and the selected AI model are configured through environment variables. The API key is stored in the local `.env` file and is excluded from Git.
+
+The GenAI worker implements retry handling for temporary API errors, rate limits, and connection failures. Documents without extracted text are skipped, as no meaningful summary can be generated.
+
+---
+
+# Logging
+
+The application implements logging in the Spring Boot backend and the individual Python workers to support monitoring, debugging, and error analysis.
+
+The backend uses SLF4J for logging, while the Python workers use the built-in Python logging module.
+
+Different log levels are used depending on the type and severity of an event:
+
+- **DEBUG:** Detailed information useful during development.
+- **INFO:** Successful operations and processing steps.
+- **WARN:** Unexpected situations, validation failures, or missing resources.
+- **ERROR:** Failed operations and exceptions.
+
+Document UUIDs are included in relevant log messages to make it easier to trace document processing across multiple services.
+
+The logs provide information about document uploads, OCR processing, Elasticsearch indexing, AI-based summarization, and communication through RabbitMQ.
 
 ---
 
 # Testing
+## Testing Strategy
+
+The project uses different levels of automated testing to verify application functionality.
+
+Unit tests focus on individual components and business logic. External dependencies are mocked using Mockito to isolate the components under test.
+
+Frontend tests verify selected Angular components and services using Vitest.
+
+Integration tests verify complete use cases and the interaction between multiple services, including the REST API, database, object storage, message broker, OCR worker, and Elasticsearch.
+
+The automated tests are integrated into the GitHub Actions CI pipeline to detect regressions and maintain software quality throughout development.
+
 ## Unit Tests
 
 Backend unit tests are implemented using JUnit and Mockito.
@@ -492,15 +596,6 @@ The tests automatically upload a test document, execute the requests in sequence
 
 
 ---
-# Messaging (RabbitMQ)
-
-The project currently contains a basic RabbitMQ integration running in its own container.
-
-Existing queues: `ocr.request`, `ocr.result`, `genai.request`, `genai.result`.
-
-When a document is uploaded, its ID is sent to the `ocr.request` queue. For now, a `DocumentMessageConsumer` in the backend reads from this queue and logs the message.
-
----
 
 # Additional Use Case
 
@@ -530,7 +625,6 @@ We follow a feature-based branching strategy to keep our development process org
 For each new feature or issue, we create a separate branch based on development. Once the implementation is complete, a Pull Request is created to merge the changes back into development.
 
 At the end of each sprint, we merge development into main to incorporate all completed features. We also clean up outdated or unused branches to keep the repository organized and maintainable.
-
 
 
 ## CI/CD Pipeline
@@ -579,6 +673,18 @@ During this project, we learned how important good organization and a clear proj
 Using GitHub Issues, Pull Requests, and a Kanban board made it easier to organize tasks, track progress, and keep an overview of the current project status. This also helped us understand what other team members were working on.
 
 Another important lesson was the importance of validation and user feedback. Validation helps prevent invalid data and unexpected errors, while clear success and error messages allow users to understand what is happening in the application. Features such as notifications and confirmation dialogs make the application more user-friendly and easier to use.
+
+Another important technical lesson was working with asynchronous communication between multiple services. Using RabbitMQ allowed us to separate time-consuming tasks, such as OCR processing, document indexing, and AI-based summarization, from the main application. This helped us understand the advantages of loosely coupled services and the challenges of handling asynchronous processing.
+
+Integrating different technologies such as PostgreSQL, MinIO, Elasticsearch, and external AI services showed us how important clear responsibilities and well-defined interfaces between individual components are. Docker and Docker Compose helped us manage these dependencies and create a consistent development environment.
+
+We also gained experience in developing multiple clients for the same backend. By using a shared REST API for both the Angular frontend and the Flutter mobile application, we learned how a well-structured backend can support different platforms without duplicating business logic.
+
+Automated testing was another important aspect of the project. Unit tests and integration tests helped us identify errors and verify that individual components work correctly together. Integrating these tests into our GitHub Actions pipeline allowed us to detect problems earlier in the development process.
+
+Working with asynchronous processes also introduced additional challenges when writing integration tests. Instead of assuming that OCR processing, indexing, and other background tasks are completed immediately, we had to account for processing times and verify results through repeated requests.
+
+Overall, the project helped us gain practical experience in developing a distributed application, integrating different technologies, and maintaining a software project through multiple development sprints.
 
 ---
 
@@ -649,6 +755,15 @@ Another important lesson was the importance of validation and user feedback. Val
 | Protocol / Project Specification |   0.5    |
 | **Subtotal**                     | **4.5**  |
 
+### Finalization
+
+| Task / Feature                   | Time (h) |
+|----------------------------------|:--------:|
+| Small fixes                      |   2.0    |
+| Protocol / Project Specification |   1.5    |
+| **Subtotal**                     | **4.5**  |
+
+
 ## Maximilian Jandl
 
 ### Sprint 1
@@ -688,13 +803,13 @@ Another important lesson was the importance of validation and user feedback. Val
 
 ### Sprint 4
 
-| Task / Feature                               | Time (h) |
-|----------------------------------------------|:--------:|
-| MinIO Setup (Docker, Config, Repository)     |   3.0    |
-| PDF Preview & Download (Backend + Frontend)  |   1.5    |
-| RabbitMQ Integration OCR-Worker + Logging    |   4.5    |
-| Search Debounce in Frontend                  |   1.0    |
-| Kibana & Elasticsearch Logging Configuration |   0.5    |
-| Adjusting Backend Tests (MinIO Mock)         |   1.5    |
-| Protocol / Project Specification             |   0.5    |
-| **Subtotal**                                 | **12.5** |
+| Task / Feature                                                   | Time (h) |
+|------------------------------------------------------------------|:--------:|
+| MinIO Setup (Docker, Config, Repository)                         |   3.0    |
+| PDF Preview & Download (Backend + Frontend)                      |   1.5    |
+| RabbitMQ Integration OCR-Worker + Logging                        |   4.5    |
+| Search Debounce in Frontend                                      |   1.0    |
+| Kibana & Elasticsearch Logging Configuration                     |   0.5    |
+| Adjusting Backend Tests (MinIO Mock)                             |   1.5    |
+| Protocol / Project Specification                                 |   0.5    |
+| **Subtotal**                                docker compose down  | **12.5** |

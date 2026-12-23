@@ -224,51 +224,6 @@ public class DocumentService {
         return Optional.of(documentMapper.toDTO(saved));
     }
 
-    public int reindexAllDocuments() {
-        List<Document> documents = documentRepository.findAll();
-
-        int queuedCount = 0;
-
-        for (Document document : documents) {
-            UUID id = document.getId();
-
-            try {
-                String content = minIORepository.loadText(id);
-
-                String createdAt = document.getCreatedOn() != null
-                        ? document.getCreatedOn()
-                        .toInstant()
-                        .toString()
-                        : Instant.now().toString();
-
-                DocumentIndex index = new DocumentIndex(
-                        id.toString(),
-                        document.getFilename(),
-                        content,
-                        document.getFilename(),
-                        createdAt
-                );
-
-                documentMessageProducer.sendIndexingRequest(index);
-
-                queuedCount++;
-
-                log.info("Reindexing request for document {} sent to RabbitMQ", id);
-
-            } catch (Exception e) {
-                log.error("Reindexing failed for document {}", id, e);
-            }
-        }
-
-        log.info(
-                "Reindexing requests queued: {} of {} documents",
-                queuedCount,
-                documents.size()
-        );
-
-        return queuedCount;
-    }
-
     public void saveSummary(UUID id, String summary) {
 
         if (id == null) {

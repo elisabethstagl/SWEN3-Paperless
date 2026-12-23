@@ -37,15 +37,4 @@ public class DocumentSearchController {
 
         return searchService.searchInDocument(id, q);
     }
-
-    @PostMapping("/reindex")
-    public Map<String, Object> reindex() {
-
-        int count = documentService.reindexAllDocuments();
-
-        return Map.of(
-                "message", "Reindexing requests queued",
-                "queuedDocuments", count
-        );
-    }
 }
