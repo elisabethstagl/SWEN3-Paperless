@@ -761,7 +761,7 @@ Overall, the project helped us gain practical experience in developing a distrib
 |----------------------------------|:--------:|
 | Small fixes                      |   2.0    |
 | Protocol / Project Specification |   1.5    |
-| **Subtotal**                     | **4.5**  |
+| **Subtotal**                     | **3.5**  |
 
 
 ## Maximilian Jandl
